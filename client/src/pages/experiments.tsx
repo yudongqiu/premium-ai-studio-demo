@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, TrendingUp, TrendingDown, CheckCircle2, XCircle } from "lucide-react";
+import { Search, Plus, TrendingUp, TrendingDown, CheckCircle2, XCircle, ChevronRight } from "lucide-react";
 import type { Experiment } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 
@@ -98,13 +99,14 @@ export default function Experiments() {
                   <TableHead>Lift</TableHead>
                   <TableHead>Significance</TableHead>
                   <TableHead>Started</TableHead>
+                  <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   [...Array(5)].map((_, i) => (
                     <TableRow key={i}>
-                      {[...Array(8)].map((_, j) => (
+                      {[...Array(9)].map((_, j) => (
                         <TableCell key={j}>
                           <div className="h-4 w-20 animate-shimmer rounded" />
                         </TableCell>
@@ -113,7 +115,7 @@ export default function Experiments() {
                   ))
                 ) : filteredExperiments?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-32 text-center">
+                    <TableCell colSpan={9} className="h-32 text-center">
                       <p className="text-muted-foreground">No experiments found</p>
                     </TableCell>
                   </TableRow>
@@ -196,6 +198,18 @@ export default function Experiments() {
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {formatDistanceToNow(new Date(exp.startDate), { addSuffix: true })}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          asChild
+                          data-testid={`button-view-experiment-${exp.id}`}
+                        >
+                          <Link href={`/experiments/${exp.id}`}>
+                            <ChevronRight className="h-4 w-4" />
+                          </Link>
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))

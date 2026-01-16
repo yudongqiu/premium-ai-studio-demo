@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import {
   Table,
   TableBody,
@@ -21,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Plus, Clock, Database, Zap, Radio } from "lucide-react";
+import { Search, Plus, Clock, Database, Zap, Radio, ChevronRight } from "lucide-react";
 import type { Feature, FeatureType } from "@shared/schema";
 
 const typeIcons = {
@@ -45,7 +46,7 @@ export default function Features() {
     queryKey: ["/api/features"],
   });
 
-  const owners = [...new Set(features?.map((f) => f.ownerTeam) || [])];
+  const owners = Array.from(new Set(features?.map((f) => f.ownerTeam) || []));
 
   const filteredFeatures = features?.filter((feature) => {
     const matchesSearch =
@@ -138,13 +139,14 @@ export default function Features() {
                   <TableHead>Freshness</TableHead>
                   <TableHead>SLA</TableHead>
                   <TableHead>Owner</TableHead>
+                  <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   [...Array(8)].map((_, i) => (
                     <TableRow key={i}>
-                      {[...Array(7)].map((_, j) => (
+                      {[...Array(8)].map((_, j) => (
                         <TableCell key={j}>
                           <div className="h-4 w-20 animate-shimmer rounded" />
                         </TableCell>
@@ -153,7 +155,7 @@ export default function Features() {
                   ))
                 ) : filteredFeatures?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-32 text-center">
+                    <TableCell colSpan={8} className="h-32 text-center">
                       <p className="text-muted-foreground">No features found</p>
                     </TableCell>
                   </TableRow>
@@ -217,6 +219,18 @@ export default function Features() {
                           {feature.sla}
                         </TableCell>
                         <TableCell className="text-sm">{feature.ownerTeam}</TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            asChild
+                            data-testid={`button-view-feature-${feature.id}`}
+                          >
+                            <Link href={`/features/${feature.id}`}>
+                              <ChevronRight className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     );
                   })

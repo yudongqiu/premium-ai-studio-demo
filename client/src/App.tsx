@@ -11,9 +11,13 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import Dashboard from "@/pages/dashboard";
 import TrainStudio from "@/pages/train";
 import Models from "@/pages/models";
+import ModelDetail from "@/pages/model-detail";
 import UseCases from "@/pages/use-cases";
+import UseCaseDetail from "@/pages/use-case-detail";
 import Features from "@/pages/features";
+import FeatureDetail from "@/pages/feature-detail";
 import Experiments from "@/pages/experiments";
+import ExperimentDetail from "@/pages/experiment-detail";
 import Monitoring from "@/pages/monitoring";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
@@ -23,9 +27,13 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/train" component={TrainStudio} />
+      <Route path="/models/:id" component={ModelDetail} />
       <Route path="/models" component={Models} />
+      <Route path="/use-cases/:id" component={UseCaseDetail} />
       <Route path="/use-cases" component={UseCases} />
+      <Route path="/features/:id" component={FeatureDetail} />
       <Route path="/features" component={Features} />
+      <Route path="/experiments/:id" component={ExperimentDetail} />
       <Route path="/experiments" component={Experiments} />
       <Route path="/monitoring" component={Monitoring} />
       <Route path="/settings" component={Settings} />
