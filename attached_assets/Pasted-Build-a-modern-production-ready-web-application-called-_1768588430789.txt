@@ -1,0 +1,196 @@
+Build a modern, production-ready web application called "Premium AI Studio" - an internal ML Ops portal for managing AI-powered features for LinkedIn Premium products.
+
+## Tech Stack
+- Frontend: React 18 with TypeScript
+- Styling: TailwindCSS with shadcn/ui components
+- Icons: Lucide React
+- Charts: Recharts for metrics visualization
+- State: React Query for server state, Zustand for client state
+- Routing: React Router v6
+- Backend: Node.js with Express (or use mock data with realistic delays)
+- Database: SQLite or in-memory store for demo
+
+## Core Features
+
+### 1. Dashboard (Home Page)
+- Summary cards showing: Active Models (count), Total QPS, Avg Latency, Training Jobs Running
+- Line charts for last 7 days: QPS trend, Latency P50/P95/P99, Error rate
+- Recent activity feed (model deployments, training completions, alerts)
+- Quick action buttons: "New Model", "View All Use Cases", "Training Queue"
+
+### 2. Model Training Studio (/train)
+A visual, drag-and-drop interface for creating ML training pipelines:
+
+#### 2.1 Feature Selection Panel (Left Sidebar)
+- Collapsible sections for feature types:
+  - **Offline Features**: member_tenure_days, historical_engagement_score, industry_category, company_size, job_function, past_subscription_history, content_consumption_pattern
+  - **Nearline Features**: recent_profile_views_7d, recent_job_applications_7d, recent_inmails_sent_7d, session_frequency, feature_usage_intensity
+  - **Online Features**: current_session_duration, pages_viewed_this_session, current_page_context, device_type, geo_location, time_of_day
+- Each feature shows: name, data type, fill rate %, freshness indicator
+- Drag features onto the canvas or click to add
+
+#### 2.2 Pipeline Canvas (Center)
+- Visual flow editor with connected nodes:
+  - **Input Node**: Shows selected features as chips
+  - **Embedding Node**: Configure candidate embeddings
+    - Embedding type dropdown: "Dense", "Sparse", "Hybrid"
+    - Dimension size slider (64, 128, 256, 512)
+    - Pre-trained embedding selector (for text features)
+  - **Model Architecture Node**: 
+    - Model type: "XGBoost", "Neural Network", "Transformer", "Two-Tower"
+    - Layer configuration (for NN): Add/remove layers, set units
+    - Hyperparameters panel: learning_rate, batch_size, epochs, regularization
+  - **Output Node**: Define prediction target
+- Nodes connect with animated lines showing data flow
+- Click node to configure, drag to reposition
+
+#### 2.3 Label Definition Panel (Right Sidebar)
+- Label type selector: "Binary Classification", "Multi-class", "Regression", "Ranking"
+- For Premium use cases, predefined label templates:
+  - "Converted to Premium within 7 days" (binary)
+  - "Selected SKU" (multi-class: Career, Business, Sales Nav, Recruiter)
+  - "Days to conversion" (regression)
+  - "Upsell copy click-through rank" (ranking)
+- Custom label SQL editor with syntax highlighting
+- Label distribution preview chart (histogram)
+
+#### 2.4 Training Data Configuration
+- Date range picker for training window
+- Train/Validation/Test split sliders (default: 70/15/15)
+- Sampling strategy: "Random", "Stratified", "Time-based"
+- Estimated sample size display
+- Data quality checks: missing value %, class imbalance warning
+
+#### 2.5 Training Execution
+- "Start Training" button with confirmation modal
+- Training job queue with estimated wait time
+- Live training metrics dashboard:
+  - Real-time loss curve (train vs validation)
+  - Accuracy/AUC progression
+  - Current epoch/step counter
+  - Time elapsed and ETA
+  - GPU/memory utilization gauges
+- Training logs panel (expandable)
+- "Stop Training" and "Save Checkpoint" buttons
+
+### 3. Model Registry (/models)
+- Searchable, filterable table of all models
+- Columns: Model Name, Version, Status (Training/Staged/Production/Deprecated), Created Date, Author, Metrics (AUC, Accuracy), Actions
+- Model detail page:
+  - Model card with description, owner, tags
+  - Version history with diff viewer
+  - Feature importance chart (bar chart)
+  - Confusion matrix visualization
+  - ROC curve and PR curve
+  - A/B test results if available
+  - "Promote to Production" / "Rollback" buttons
+
+### 4. Use Case Management (/use-cases)
+List of AI-powered use cases with CRUD operations:
+
+#### Predefined Use Cases (seed data):
+1. **Premium Trial Recommendation**
+   - Surface: Homepage upsell banner
+   - Model: trial_propensity_v3
+   - Decision: Which members see free trial offer
+   - Current QPS: 12,500
+   - P50 Latency: 8ms
+   - Features used: 12 offline, 5 nearline, 3 online
+
+2. **SKU Recommendation**
+   - Surface: Premium landing page
+   - Model: sku_ranking_v2
+   - Decision: Order of Premium products shown
+   - Current QPS: 8,200
+   - P50 Latency: 15ms
+   
+3. **Upsell Copy Optimization**
+   - Surface: Multiple (InMail, Job Search, Profile Views)
+   - Model: copy_selector_v4
+   - Decision: Which marketing copy to display
+   - Copies managed: 24 variants
+   - Current QPS: 45,000
+   - P50 Latency: 5ms
+
+4. **Discount Depth Personalization**
+   - Surface: Checkout page
+   - Model: discount_optimizer_v1
+   - Decision: Discount percentage (0%, 20%, 50%)
+   - Current QPS: 3,100
+   - P50 Latency: 12ms
+
+#### Use Case Detail Page:
+- Integration status indicator (green/yellow/red)
+- API endpoint and sample request/response
+- Real-time metrics with time range selector
+- Traffic allocation controls for A/B tests
+- Feature dependency graph
+- Alert configuration (latency threshold, error rate)
+- Audit log of changes
+
+### 5. Feature Store (/features)
+- Catalog of all available features
+- Filter by: Type (Offline/Nearline/Online), Data Type, Owner Team
+- Feature detail page:
+  - Schema definition
+  - Freshness SLA and actual freshness
+  - Compute pipeline link
+  - Models using this feature
+  - Data quality metrics over time
+- "Request New Feature" button with form
+
+### 6. Monitoring & Alerts (/monitoring)
+- System health dashboard
+- Per-model performance tracking
+- Drift detection charts (feature drift, prediction drift)
+- Alert management (create, view, acknowledge alerts)
+- Incident timeline
+
+### 7. Experiments (/experiments)
+- A/B test management
+- Create experiment wizard
+- Results dashboard with statistical significance calculator
+- Winner declaration workflow
+
+## UI/UX Requirements
+- Dark mode support with toggle in header
+- Responsive design (works on tablet+)
+- Breadcrumb navigation
+- Global search in header (Cmd+K shortcut)
+- Toast notifications for actions
+- Loading skeletons for async data
+- Empty states with helpful illustrations
+- Confirmation dialogs for destructive actions
+- Keyboard shortcuts for power users
+
+## Navigation Structure
+- Left sidebar with:
+  - Logo "Premium AI Studio"
+  - Dashboard
+  - Training Studio
+  - Models
+  - Use Cases
+  - Features
+  - Experiments
+  - Monitoring
+  - Settings
+- User avatar with dropdown in top-right
+
+## Sample Data
+Generate realistic mock data:
+- 8-10 models with various statuses
+- 4 use cases as described above
+- 50+ features across all types
+- 30 days of metrics history
+- 5 recent training jobs
+
+## Design Aesthetic
+- Clean, professional enterprise look
+- LinkedIn brand colors as accents (LinkedIn Blue #0A66C2)
+- Plenty of whitespace
+- Card-based layouts
+- Subtle shadows and borders
+- Smooth transitions and micro-animations
+- Data-dense but not cluttered
+
+Make the app fully functional with mock data and realistic interactions. The training studio should have working drag-and-drop. All charts should render with animated data. Forms should validate and show success/error states.
