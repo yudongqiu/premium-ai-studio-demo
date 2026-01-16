@@ -18,6 +18,7 @@ import Features from "@/pages/features";
 import FeatureDetail from "@/pages/feature-detail";
 import Experiments from "@/pages/experiments";
 import ExperimentDetail from "@/pages/experiment-detail";
+import TrainingJobDetail from "@/pages/training-job-detail";
 import Monitoring from "@/pages/monitoring";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
@@ -26,7 +27,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
-      <Route path="/train" component={TrainStudio} />
+      <Route path="/training/:id" component={TrainingJobDetail} />
+      <Route path="/training" component={TrainStudio} />
       <Route path="/models/:id" component={ModelDetail} />
       <Route path="/models" component={Models} />
       <Route path="/use-cases/:id" component={UseCaseDetail} />

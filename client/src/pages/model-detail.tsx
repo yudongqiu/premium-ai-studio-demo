@@ -1,11 +1,31 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useParams, Link } from "wouter";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useParams, Link, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { StatusBadge } from "@/components/status-badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -29,9 +49,13 @@ import {
   RotateCcw,
   Download,
   AlertTriangle,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import type { Model, Feature } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import {
   LineChart,
   Line,
@@ -130,6 +154,17 @@ const deploymentHistory = [
 
 export default function ModelDetail() {
   const { id } = useParams<{ id: string }>();
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [showTrainDialog, setShowTrainDialog] = useState(false);
+  const [trainConfig, setTrainConfig] = useState({
+    version: "",
+    epochs: 100,
+    batchSize: 256,
+    learningRate: 0.001,
+    description: "",
+    notes: "",
+  });
 
   const { data: model, isLoading } = useQuery<Model>({
     queryKey: ["/api/models", id],
@@ -138,6 +173,80 @@ export default function ModelDetail() {
   const { data: features } = useQuery<Feature[]>({
     queryKey: ["/api/features"],
   });
+
+  const createTrainingJobMutation = useMutation({
+    mutationFn: async () => {
+      if (!model) throw new Error("No model loaded");
+      const hyperparams = hyperparameters[model.name] || {};
+      const arch = architectureDetails[model.name];
+      
+      const nextVersion = model.version.replace(/v(\d+)\.(\d+)\.(\d+)/, (_, major, minor, patch) => {
+        return `v${major}.${parseInt(minor) + 1}.0`;
+      });
+
+      return apiRequest("POST", "/api/training-jobs", {
+        name: `${model.name}_${trainConfig.version || nextVersion}_training`,
+        modelName: model.name,
+        modelId: model.id,
+        parentModelId: model.id,
+        version: trainConfig.version || nextVersion,
+        description: trainConfig.description || `Training new version based on ${model.version}`,
+        notes: trainConfig.notes,
+        framework: arch?.framework || "PyTorch",
+        gpuType: "NVIDIA A100 80GB",
+        datasetSize: 5000000,
+        totalEpochs: trainConfig.epochs,
+        batchSize: trainConfig.batchSize,
+        learningRate: trainConfig.learningRate,
+        author: model.author,
+        hyperparameters: {
+          ...hyperparams,
+          epochs: trainConfig.epochs,
+          batch_size: trainConfig.batchSize,
+          learning_rate: trainConfig.learningRate,
+        },
+      });
+    },
+    onSuccess: async (response) => {
+      const job = await response.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/training-jobs"] });
+      setShowTrainDialog(false);
+      toast({
+        title: "Training job created",
+        description: `Training job ${job.name} has been queued`,
+      });
+      navigate(`/training/${job.id}`);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error creating training job",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleStartTraining = () => {
+    createTrainingJobMutation.mutate();
+  };
+
+  // Pre-populate version when model loads
+  const initializeTrainConfig = () => {
+    if (model) {
+      const nextVersion = model.version.replace(/v(\d+)\.(\d+)\.(\d+)/, (_, major, minor) => {
+        return `v${major}.${parseInt(minor) + 1}.0`;
+      });
+      const existingHyperparams = hyperparameters[model.name] || {};
+      setTrainConfig({
+        version: nextVersion,
+        epochs: Number(existingHyperparams.epochs) || 100,
+        batchSize: Number(existingHyperparams.batch_size || existingHyperparams.batchSize) || 256,
+        learningRate: Number(existingHyperparams.learning_rate || existingHyperparams.learningRate) || 0.001,
+        description: "",
+        notes: "",
+      });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -202,8 +311,116 @@ export default function ModelDetail() {
           <p className="text-sm text-muted-foreground mt-1">{model.description}</p>
         </div>
         <div className="flex items-center gap-2">
+          <Dialog open={showTrainDialog} onOpenChange={(open) => {
+            setShowTrainDialog(open);
+            if (open) initializeTrainConfig();
+          }}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-train-new-version">
+                <Sparkles className="mr-2 h-4 w-4" />
+                Train New Version
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Train New Version</DialogTitle>
+                <DialogDescription>
+                  Create a new training job based on {model.name} {model.version}. 
+                  All settings are pre-loaded from the current model.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="version">New Version</Label>
+                    <Input
+                      id="version"
+                      value={trainConfig.version}
+                      onChange={(e) => setTrainConfig({ ...trainConfig, version: e.target.value })}
+                      placeholder="v3.3.0"
+                      data-testid="input-version"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="epochs">Epochs</Label>
+                    <Input
+                      id="epochs"
+                      type="number"
+                      value={trainConfig.epochs}
+                      onChange={(e) => setTrainConfig({ ...trainConfig, epochs: parseInt(e.target.value) || 100 })}
+                      data-testid="input-epochs"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="batchSize">Batch Size</Label>
+                    <Input
+                      id="batchSize"
+                      type="number"
+                      value={trainConfig.batchSize}
+                      onChange={(e) => setTrainConfig({ ...trainConfig, batchSize: parseInt(e.target.value) || 256 })}
+                      data-testid="input-batch-size"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="learningRate">Learning Rate</Label>
+                    <Input
+                      id="learningRate"
+                      type="number"
+                      step="0.0001"
+                      value={trainConfig.learningRate}
+                      onChange={(e) => setTrainConfig({ ...trainConfig, learningRate: parseFloat(e.target.value) || 0.001 })}
+                      data-testid="input-learning-rate"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Input
+                    id="description"
+                    value={trainConfig.description}
+                    onChange={(e) => setTrainConfig({ ...trainConfig, description: e.target.value })}
+                    placeholder="What changes are you making in this version?"
+                    data-testid="input-description"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="notes">Training Notes</Label>
+                  <Textarea
+                    id="notes"
+                    value={trainConfig.notes}
+                    onChange={(e) => setTrainConfig({ ...trainConfig, notes: e.target.value })}
+                    placeholder="Add any notes or observations for this training run..."
+                    className="min-h-[100px]"
+                    data-testid="textarea-training-notes"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowTrainDialog(false)} data-testid="button-cancel-training">
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleStartTraining} 
+                  disabled={createTrainingJobMutation.isPending}
+                  data-testid="button-start-training"
+                >
+                  {createTrainingJobMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="mr-2 h-4 w-4" />
+                      Start Training
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           {model.status === "staged" && (
-            <Button data-testid="button-promote-model">
+            <Button variant="outline" data-testid="button-promote-model">
               <Play className="mr-2 h-4 w-4" />
               Promote to Production
             </Button>
@@ -214,9 +431,8 @@ export default function ModelDetail() {
               Rollback
             </Button>
           )}
-          <Button variant="outline" data-testid="button-download-model">
-            <Download className="mr-2 h-4 w-4" />
-            Export
+          <Button variant="ghost" size="icon" data-testid="button-download-model">
+            <Download className="h-4 w-4" />
           </Button>
         </div>
       </div>

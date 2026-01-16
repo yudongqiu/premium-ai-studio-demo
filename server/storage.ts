@@ -137,6 +137,76 @@ function generateActivities(): Activity[] {
   return activities;
 }
 
+// Generate realistic training step metrics for a job
+function generateTrainingStepMetrics(
+  totalEpochs: number, 
+  stepsPerEpoch: number, 
+  startTime: Date, 
+  completed: boolean = false,
+  failed: boolean = false
+) {
+  const metrics = [];
+  const epochs = completed ? totalEpochs : totalEpochs;
+  const baseTrainLoss = 1.2 + Math.random() * 0.3;
+  const baseValLoss = 1.3 + Math.random() * 0.3;
+  const baseLR = 0.001;
+  
+  // Calculate time per step based on realistic training duration
+  const totalDuration = completed ? 6 * 60 * 60 * 1000 : epochs * 3.5 * 60 * 1000; // ~3.5 min per epoch
+  const timePerStep = totalDuration / (epochs * stepsPerEpoch / 10); // log every 10 steps
+  
+  for (let epoch = 1; epoch <= epochs; epoch++) {
+    // Log metrics every 10 steps
+    for (let step = stepsPerEpoch / 10; step <= stepsPerEpoch; step += stepsPerEpoch / 10) {
+      const globalStep = (epoch - 1) * stepsPerEpoch + step;
+      const progress = globalStep / (totalEpochs * stepsPerEpoch);
+      
+      // Realistic loss decay with some noise
+      const lossDecay = Math.exp(-progress * 2.5);
+      const noise = 0.02 * (Math.random() - 0.5);
+      
+      // Training loss decreases over time
+      let trainLoss = baseTrainLoss * lossDecay + 0.15 + noise;
+      let valLoss = baseValLoss * lossDecay + 0.18 + noise * 1.5;
+      
+      // If job failed, simulate divergence
+      if (failed && epoch > totalEpochs * 0.7) {
+        trainLoss += (epoch - totalEpochs * 0.7) * 0.05;
+        valLoss += (epoch - totalEpochs * 0.7) * 0.1;
+      }
+      
+      // Accuracy improves inversely to loss
+      const trainAccuracy = Math.min(0.95, 0.5 + (1 - lossDecay) * 0.4 + noise * 0.5);
+      const valAccuracy = Math.min(0.93, 0.48 + (1 - lossDecay) * 0.38 + noise * 0.5);
+      
+      // Learning rate with warmup and decay
+      let lr = baseLR;
+      if (progress < 0.05) {
+        lr = baseLR * (progress / 0.05); // warmup
+      } else {
+        lr = baseLR * (1 - progress * 0.7); // linear decay
+      }
+      
+      const timestamp = new Date(startTime.getTime() + globalStep / 10 * timePerStep);
+      
+      metrics.push({
+        epoch,
+        step: globalStep,
+        timestamp: timestamp.toISOString(),
+        trainLoss: Math.max(0.1, trainLoss),
+        valLoss: Math.max(0.12, valLoss),
+        trainAccuracy,
+        valAccuracy,
+        learningRate: Math.max(0.00001, lr),
+        gradientNorm: 0.5 + Math.random() * 1.5,
+        throughput: 450 + Math.random() * 100, // samples/sec
+      });
+    }
+  }
+  
+  return metrics;
+}
+
 export class MemStorage implements IStorage {
   private models: Map<string, Model>;
   private features: Map<string, Feature>;
@@ -404,42 +474,207 @@ export class MemStorage implements IStorage {
     ];
     useCases.forEach((uc) => this.useCases.set(uc.id, uc));
 
-    // Seed Training Jobs
+    // Seed Training Jobs with realistic multi-hour runs and step metrics
     const trainingJobs: TrainingJob[] = [
       {
         id: "tj-1",
         name: "member_engagement_v2_training",
         modelName: "member_engagement_v2",
+        modelId: "model-5",
+        parentModelId: "model-5",
+        version: "v2.1",
         status: "running",
         progress: 67,
         currentEpoch: 67,
         totalEpochs: 100,
+        currentStep: 13400,
+        totalSteps: 20000,
         trainLoss: 0.3245,
         valLoss: 0.3512,
-        learningRate: 0.001,
+        bestValLoss: 0.3198,
+        bestEpoch: 52,
+        learningRate: 0.0008,
         batchSize: 256,
-        startedAt: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
+        startedAt: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), // 4 hours ago
         estimatedCompletion: new Date(Date.now() + 1000 * 60 * 60 * 2).toISOString(),
         author: "David Lee",
         gpuUtilization: 87,
         memoryUtilization: 72,
+        description: "Training member engagement model with new behavioral features",
+        notes: "Using cosine annealing LR schedule. Added 3 new connection strength features.",
+        framework: "PyTorch",
+        gpuType: "NVIDIA A100 80GB",
+        datasetSize: 5120000,
+        hyperparameters: {
+          optimizer: "AdamW",
+          weight_decay: 0.01,
+          warmup_steps: 500,
+          lr_scheduler: "cosine_annealing",
+          hidden_dims: [512, 256, 128],
+          dropout: 0.2,
+          attention_heads: 8,
+        },
+        stepMetrics: generateTrainingStepMetrics(67, 200, new Date(Date.now() - 1000 * 60 * 60 * 4)),
       },
       {
         id: "tj-2",
+        name: "sku_ranking_v4_training",
+        modelName: "sku_ranking_v4",
+        modelId: "model-1",
+        parentModelId: "model-1",
+        version: "v4.0",
+        status: "running",
+        progress: 23,
+        currentEpoch: 23,
+        totalEpochs: 100,
+        currentStep: 9200,
+        totalSteps: 40000,
+        trainLoss: 0.4521,
+        valLoss: 0.4892,
+        bestValLoss: 0.4756,
+        bestEpoch: 18,
+        learningRate: 0.001,
+        batchSize: 512,
+        startedAt: new Date(Date.now() - 1000 * 60 * 60 * 2.5).toISOString(), // 2.5 hours ago
+        estimatedCompletion: new Date(Date.now() + 1000 * 60 * 60 * 8).toISOString(),
+        author: "Sarah Chen",
+        gpuUtilization: 92,
+        memoryUtilization: 85,
+        description: "Training new ranking model with transformer architecture",
+        notes: "Experimenting with multi-head attention. Increased embedding dimension to 256.",
+        framework: "PyTorch",
+        gpuType: "NVIDIA A100 80GB",
+        datasetSize: 12800000,
+        hyperparameters: {
+          optimizer: "AdamW",
+          weight_decay: 0.02,
+          warmup_steps: 1000,
+          lr_scheduler: "linear_warmup_cosine",
+          num_heads: 8,
+          num_layers: 6,
+          d_model: 256,
+          d_ff: 1024,
+          dropout: 0.1,
+        },
+        stepMetrics: generateTrainingStepMetrics(23, 400, new Date(Date.now() - 1000 * 60 * 60 * 2.5)),
+      },
+      {
+        id: "tj-3",
+        name: "trial_propensity_v4_training",
+        modelName: "trial_propensity_v4",
+        modelId: "model-2",
+        parentModelId: "model-2",
+        version: "v4.0",
+        status: "completed",
+        progress: 100,
+        currentEpoch: 80,
+        totalEpochs: 80,
+        currentStep: 32000,
+        totalSteps: 32000,
+        trainLoss: 0.2145,
+        valLoss: 0.2312,
+        bestValLoss: 0.2198,
+        bestEpoch: 72,
+        learningRate: 0.0001,
+        batchSize: 256,
+        startedAt: new Date(Date.now() - 1000 * 60 * 60 * 8).toISOString(), // 8 hours ago
+        completedAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // completed 2 hours ago
+        author: "Mike Johnson",
+        gpuUtilization: 0,
+        memoryUtilization: 0,
+        description: "Improved trial propensity model with XGBoost ensemble",
+        notes: "Best performing model so far. AUC improved by 3.2% over v3. Ready for A/B test.",
+        framework: "XGBoost",
+        gpuType: "NVIDIA V100 32GB",
+        datasetSize: 8192000,
+        hyperparameters: {
+          n_estimators: 500,
+          max_depth: 8,
+          learning_rate: 0.05,
+          subsample: 0.8,
+          colsample_bytree: 0.8,
+          min_child_weight: 3,
+          gamma: 0.1,
+          reg_alpha: 0.1,
+          reg_lambda: 1.0,
+        },
+        stepMetrics: generateTrainingStepMetrics(80, 400, new Date(Date.now() - 1000 * 60 * 60 * 8), true),
+      },
+      {
+        id: "tj-4",
         name: "churn_predictor_v1_training",
         modelName: "churn_predictor_v1",
+        version: "v1.0",
         status: "queued",
         progress: 0,
         currentEpoch: 0,
         totalEpochs: 150,
+        currentStep: 0,
+        totalSteps: 60000,
         trainLoss: 0,
         valLoss: 0,
         learningRate: 0.0005,
         batchSize: 512,
         startedAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
+        estimatedCompletion: new Date(Date.now() + 1000 * 60 * 60 * 10).toISOString(),
         author: "Sarah Chen",
         gpuUtilization: 0,
         memoryUtilization: 0,
+        description: "New churn prediction model using BERT embeddings for activity text",
+        notes: "Waiting for GPU resources. Will use pretrained LI-BERT base model.",
+        framework: "PyTorch + HuggingFace",
+        gpuType: "NVIDIA A100 80GB",
+        datasetSize: 4500000,
+        hyperparameters: {
+          base_model: "linkedin-bert-base",
+          fine_tune_layers: 4,
+          learning_rate: 2e-5,
+          warmup_ratio: 0.1,
+          max_seq_length: 128,
+          classifier_dropout: 0.1,
+        },
+        stepMetrics: [],
+      },
+      {
+        id: "tj-5",
+        name: "discount_optimizer_v2_training",
+        modelName: "discount_optimizer_v2",
+        modelId: "model-4",
+        parentModelId: "model-4",
+        version: "v2.0",
+        status: "failed",
+        progress: 45,
+        currentEpoch: 45,
+        totalEpochs: 100,
+        currentStep: 18000,
+        totalSteps: 40000,
+        trainLoss: 0.8921,
+        valLoss: 1.2345,
+        bestValLoss: 0.7823,
+        bestEpoch: 32,
+        learningRate: 0.001,
+        batchSize: 128,
+        startedAt: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(), // 6 hours ago
+        completedAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(), // failed 3 hours ago
+        author: "Alex Kim",
+        gpuUtilization: 0,
+        memoryUtilization: 0,
+        description: "Reinforcement learning approach for discount optimization",
+        notes: "Training diverged at epoch 45 due to reward signal instability. Need to adjust reward shaping.",
+        framework: "PyTorch + Stable-Baselines3",
+        gpuType: "NVIDIA A100 80GB",
+        datasetSize: 2000000,
+        hyperparameters: {
+          algorithm: "DQN",
+          replay_buffer_size: 100000,
+          learning_rate: 0.001,
+          gamma: 0.99,
+          epsilon_start: 1.0,
+          epsilon_end: 0.1,
+          epsilon_decay_steps: 10000,
+          target_update_freq: 1000,
+        },
+        stepMetrics: generateTrainingStepMetrics(45, 400, new Date(Date.now() - 1000 * 60 * 60 * 6), false, true),
       },
     ];
     trainingJobs.forEach((tj) => this.trainingJobs.set(tj.id, tj));

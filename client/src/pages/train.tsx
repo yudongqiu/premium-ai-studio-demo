@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,10 @@ import {
   MemoryStick,
   X,
   GripVertical,
+  Loader2,
+  CheckCircle2,
+  XCircle,
+  ExternalLink,
 } from "lucide-react";
 import type { Feature, FeatureType, TrainingConfig, TrainingJob } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -97,6 +102,10 @@ export default function TrainStudio() {
 
   const { data: features, isLoading: featuresLoading } = useQuery<Feature[]>({
     queryKey: ["/api/features"],
+  });
+
+  const { data: trainingJobs } = useQuery<TrainingJob[]>({
+    queryKey: ["/api/training-jobs"],
   });
 
   const startTrainingMutation = useMutation({
@@ -601,6 +610,60 @@ export default function TrainStudio() {
                       </div>
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Training Jobs List */}
+            {trainingJobs && trainingJobs.length > 0 && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg">Training Jobs</CardTitle>
+                  <CardDescription>Recent and active training jobs</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {trainingJobs.map((job) => {
+                    const StatusIcon = job.status === "running" ? Loader2 
+                      : job.status === "completed" ? CheckCircle2 
+                      : job.status === "failed" ? XCircle 
+                      : job.status === "queued" ? Clock
+                      : Square;
+                    const statusColor = job.status === "running" ? "text-blue-500" 
+                      : job.status === "completed" ? "text-green-500" 
+                      : job.status === "failed" ? "text-red-500" 
+                      : job.status === "queued" ? "text-yellow-500"
+                      : "text-muted-foreground";
+                    return (
+                      <Link key={job.id} href={`/training/${job.id}`}>
+                        <div 
+                          className="flex items-center justify-between p-3 rounded-lg border hover-elevate cursor-pointer"
+                          data-testid={`training-job-row-${job.id}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <StatusIcon className={`h-4 w-4 ${statusColor} ${job.status === "running" ? "animate-spin" : ""}`} />
+                            <div>
+                              <p className="font-medium text-sm">{job.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {job.version} • {job.author}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            {job.status === "running" && (
+                              <div className="flex items-center gap-2">
+                                <Progress value={job.progress} className="w-20 h-1.5" />
+                                <span className="text-xs text-muted-foreground">{job.progress}%</span>
+                              </div>
+                            )}
+                            <Badge variant="outline" className="capitalize text-xs">
+                              {job.status}
+                            </Badge>
+                            <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </CardContent>
               </Card>
             )}

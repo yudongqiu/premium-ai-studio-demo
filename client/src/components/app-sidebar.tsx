@@ -26,7 +26,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const navItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Training Studio", url: "/train", icon: Brain },
+  { title: "Training Studio", url: "/training", icon: Brain },
   { title: "Models", url: "/models", icon: Database },
   { title: "Use Cases", url: "/use-cases", icon: Target },
   { title: "Features", url: "/features", icon: Layers },

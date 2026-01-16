@@ -162,34 +162,53 @@ export async function registerRoutes(
 
   const createTrainingJobSchema = z.object({
     name: z.string().optional(),
-    modelName: z.string().optional(),
-    config: z.object({
-      hyperparameters: z.object({
-        learningRate: z.number().optional(),
-        batchSize: z.number().optional(),
-        epochs: z.number().optional(),
-        regularization: z.number().optional(),
-      }).optional(),
-    }).optional(),
+    modelName: z.string(),
+    modelId: z.string().optional(),
+    parentModelId: z.string().optional(),
+    version: z.string().optional(),
+    description: z.string().optional(),
+    notes: z.string().optional(),
+    framework: z.string().optional(),
+    gpuType: z.string().optional(),
+    datasetSize: z.number().optional(),
+    hyperparameters: z.record(z.any()).optional(),
+    totalEpochs: z.number().optional(),
+    batchSize: z.number().optional(),
+    learningRate: z.number().optional(),
+    author: z.string().optional(),
   });
 
   app.post("/api/training-jobs", async (req, res) => {
     try {
       const validated = createTrainingJobSchema.parse(req.body);
+      const totalEpochs = validated.totalEpochs || 100;
+      const stepsPerEpoch = Math.ceil((validated.datasetSize || 1000000) / (validated.batchSize || 256));
       const job = await storage.createTrainingJob({
-        name: validated.name || `Training Job ${Date.now()}`,
-        modelName: validated.modelName || "new_model",
+        name: validated.name || `${validated.modelName}_training`,
+        modelName: validated.modelName,
+        modelId: validated.modelId,
+        parentModelId: validated.parentModelId,
+        version: validated.version || "v1.0",
         status: "queued",
         progress: 0,
         currentEpoch: 0,
-        totalEpochs: validated.config?.hyperparameters?.epochs || 100,
+        totalEpochs,
+        currentStep: 0,
+        totalSteps: totalEpochs * stepsPerEpoch,
         trainLoss: 0,
         valLoss: 0,
-        learningRate: validated.config?.hyperparameters?.learningRate || 0.001,
-        batchSize: validated.config?.hyperparameters?.batchSize || 256,
-        author: "Current User",
+        learningRate: validated.learningRate || 0.001,
+        batchSize: validated.batchSize || 256,
+        author: validated.author || "Current User",
         gpuUtilization: 0,
         memoryUtilization: 0,
+        description: validated.description,
+        notes: validated.notes,
+        framework: validated.framework,
+        gpuType: validated.gpuType || "NVIDIA A100 80GB",
+        datasetSize: validated.datasetSize,
+        hyperparameters: validated.hyperparameters,
+        stepMetrics: [],
       });
       res.status(201).json(job);
     } catch (error) {

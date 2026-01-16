@@ -92,24 +92,54 @@ export type UseCase = z.infer<typeof useCaseSchema>;
 export const insertUseCaseSchema = useCaseSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertUseCase = z.infer<typeof insertUseCaseSchema>;
 
+// Training Step Metrics
+export const trainingStepMetricsSchema = z.object({
+  epoch: z.number(),
+  step: z.number(),
+  timestamp: z.string(),
+  trainLoss: z.number(),
+  valLoss: z.number(),
+  trainAccuracy: z.number().optional(),
+  valAccuracy: z.number().optional(),
+  learningRate: z.number(),
+  gradientNorm: z.number().optional(),
+  throughput: z.number().optional(), // samples per second
+});
+export type TrainingStepMetrics = z.infer<typeof trainingStepMetricsSchema>;
+
 // Training Job Schema
 export const trainingJobSchema = z.object({
   id: z.string(),
   name: z.string(),
   modelName: z.string(),
+  modelId: z.string().optional(),
+  parentModelId: z.string().optional(), // For versioning - which model this was trained from
+  version: z.string(),
   status: trainingStatusEnum,
   progress: z.number().min(0).max(100),
   currentEpoch: z.number(),
   totalEpochs: z.number(),
+  currentStep: z.number(),
+  totalSteps: z.number(),
   trainLoss: z.number(),
   valLoss: z.number(),
+  bestValLoss: z.number().optional(),
+  bestEpoch: z.number().optional(),
   learningRate: z.number(),
   batchSize: z.number(),
   startedAt: z.string(),
   estimatedCompletion: z.string().optional(),
+  completedAt: z.string().optional(),
   author: z.string(),
   gpuUtilization: z.number().min(0).max(100),
   memoryUtilization: z.number().min(0).max(100),
+  description: z.string().optional(),
+  notes: z.string().optional(),
+  hyperparameters: z.record(z.any()).optional(),
+  stepMetrics: z.array(trainingStepMetricsSchema).optional(),
+  framework: z.string().optional(),
+  gpuType: z.string().optional(),
+  datasetSize: z.number().optional(), // number of training samples
 });
 export type TrainingJob = z.infer<typeof trainingJobSchema>;
 export const insertTrainingJobSchema = trainingJobSchema.omit({ id: true, startedAt: true });
