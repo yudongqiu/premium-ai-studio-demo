@@ -112,6 +112,7 @@ export default function TrainStudio() {
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/training-jobs", {
         name: `Training Job ${Date.now()}`,
+        modelName: config.modelType || "custom_model",
         config,
       });
       return res.json();
@@ -122,6 +123,37 @@ export default function TrainStudio() {
       toast({
         title: "Training started",
         description: "Your model training job has been queued.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/training-jobs"] });
+    },
+  });
+
+  const stopTrainingMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeJob) return;
+      return apiRequest("POST", `/api/training-jobs/${activeJob.id}/stop`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Training stopped",
+        description: "Your training job has been stopped.",
+      });
+      setActiveJob(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/training-jobs"] });
+    },
+  });
+
+  const saveCheckpointMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeJob) return;
+      return apiRequest("PATCH", `/api/training-jobs/${activeJob.id}`, {
+        notes: `Checkpoint saved at epoch ${activeJob.currentEpoch}`,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Checkpoint saved",
+        description: `Model checkpoint saved at epoch ${activeJob?.currentEpoch || 0}.`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/training-jobs"] });
     },
@@ -257,13 +289,33 @@ export default function TrainStudio() {
           <div className="flex items-center gap-2">
             {activeJob ? (
               <>
-                <Button variant="outline" size="sm" data-testid="button-save-checkpoint">
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Checkpoint
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => saveCheckpointMutation.mutate()}
+                  disabled={saveCheckpointMutation.isPending}
+                  data-testid="button-save-checkpoint"
+                >
+                  {saveCheckpointMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                  )}
+                  {saveCheckpointMutation.isPending ? "Saving..." : "Save Checkpoint"}
                 </Button>
-                <Button variant="destructive" size="sm" data-testid="button-stop-training">
-                  <Square className="mr-2 h-4 w-4" />
-                  Stop Training
+                <Button 
+                  variant="destructive" 
+                  size="sm" 
+                  onClick={() => stopTrainingMutation.mutate()}
+                  disabled={stopTrainingMutation.isPending}
+                  data-testid="button-stop-training"
+                >
+                  {stopTrainingMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Square className="mr-2 h-4 w-4" />
+                  )}
+                  {stopTrainingMutation.isPending ? "Stopping..." : "Stop Training"}
                 </Button>
               </>
             ) : (

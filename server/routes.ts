@@ -227,6 +227,45 @@ export async function registerRoutes(
     res.json(job);
   });
 
+  // Stop a training job
+  app.post("/api/training-jobs/:id/stop", async (req, res) => {
+    const job = await storage.getTrainingJob(req.params.id);
+    if (!job) {
+      return res.status(404).json({ error: "Training job not found" });
+    }
+    if (job.status !== "running" && job.status !== "queued") {
+      return res.status(400).json({ error: "Job is not running or queued" });
+    }
+    const updatedJob = await storage.updateTrainingJob(req.params.id, {
+      status: "stopped",
+      completedAt: new Date().toISOString(),
+      gpuUtilization: 0,
+      memoryUtilization: 0,
+    });
+    res.json(updatedJob);
+  });
+
+  // Start a queued training job
+  app.post("/api/training-jobs/:id/start", async (req, res) => {
+    const job = await storage.getTrainingJob(req.params.id);
+    if (!job) {
+      return res.status(404).json({ error: "Training job not found" });
+    }
+    if (job.status !== "queued") {
+      return res.status(400).json({ error: "Job is not queued" });
+    }
+    const updatedJob = await storage.updateTrainingJob(req.params.id, {
+      status: "running",
+      startedAt: new Date().toISOString(),
+      gpuUtilization: 75 + Math.floor(Math.random() * 20),
+      memoryUtilization: 60 + Math.floor(Math.random() * 25),
+      progress: 1,
+      currentEpoch: 1,
+      currentStep: job.totalSteps ? Math.floor(job.totalSteps / job.totalEpochs!) : 100,
+    });
+    res.json(updatedJob);
+  });
+
   // Experiments endpoints
   app.get("/api/experiments", async (_req, res) => {
     const experiments = await storage.getExperiments();

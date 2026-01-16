@@ -77,6 +77,26 @@ export default function TrainingJobDetail() {
     },
   });
 
+  const stopTrainingMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/training-jobs/${id}/stop`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/training-jobs", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/training-jobs"] });
+    },
+  });
+
+  const startTrainingMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/training-jobs/${id}/start`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/training-jobs", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/training-jobs"] });
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="p-6 space-y-6">
@@ -159,15 +179,34 @@ export default function TrainingJobDetail() {
           </p>
         </div>
         {job.status === "running" && (
-          <Button variant="destructive" size="sm" data-testid="button-stop-training">
-            <Square className="mr-2 h-4 w-4" />
-            Stop Training
+          <Button 
+            variant="destructive" 
+            size="sm" 
+            onClick={() => stopTrainingMutation.mutate()}
+            disabled={stopTrainingMutation.isPending}
+            data-testid="button-stop-training"
+          >
+            {stopTrainingMutation.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Square className="mr-2 h-4 w-4" />
+            )}
+            {stopTrainingMutation.isPending ? "Stopping..." : "Stop Training"}
           </Button>
         )}
         {job.status === "queued" && (
-          <Button size="sm" data-testid="button-start-training">
-            <Play className="mr-2 h-4 w-4" />
-            Start Now
+          <Button 
+            size="sm" 
+            onClick={() => startTrainingMutation.mutate()}
+            disabled={startTrainingMutation.isPending}
+            data-testid="button-start-training"
+          >
+            {startTrainingMutation.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Play className="mr-2 h-4 w-4" />
+            )}
+            {startTrainingMutation.isPending ? "Starting..." : "Start Now"}
           </Button>
         )}
       </div>
