@@ -10,6 +10,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import Dashboard from "@/pages/dashboard";
 import TrainStudio from "@/pages/train";
+import TrainNew from "@/pages/train-new";
 import Models from "@/pages/models";
 import ModelDetail from "@/pages/model-detail";
 import UseCases from "@/pages/use-cases";
@@ -27,6 +28,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/training/new" component={TrainNew} />
       <Route path="/training/:id" component={TrainingJobDetail} />
       <Route path="/training" component={TrainStudio} />
       <Route path="/models/:id" component={ModelDetail} />
