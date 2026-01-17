@@ -37,6 +37,8 @@ export default function Models() {
 
   const filteredModels = models
     ?.filter((model) => {
+      // Exclude models with "training" status - those are shown in Training Studio
+      if (model.status === "training") return false;
       const matchesSearch =
         model.name.toLowerCase().includes(search.toLowerCase()) ||
         model.author.toLowerCase().includes(search.toLowerCase());
@@ -103,7 +105,6 @@ export default function Models() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="training">Training</SelectItem>
                 <SelectItem value="staged">Staged</SelectItem>
                 <SelectItem value="production">Production</SelectItem>
                 <SelectItem value="deprecated">Deprecated</SelectItem>
