@@ -65,6 +65,10 @@ export default function TrainingJobDetail() {
 
   const { data: job, isLoading } = useQuery<TrainingJob>({
     queryKey: ["/api/training-jobs", id],
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data?.status === "running" ? 3000 : false;
+    },
   });
 
   const updateNotesMutation = useMutation({

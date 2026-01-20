@@ -10,6 +10,7 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import { fromZodError } from "zod-validation-error";
+import { startTrainingSimulation } from "./training-simulator";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -347,6 +348,13 @@ export async function registerRoutes(
     }
     res.json(alert);
   });
+
+  // Start the training simulator to update running jobs
+  startTrainingSimulation(
+    () => storage.getTrainingJobs(),
+    (id, updates) => storage.updateTrainingJob(id, updates),
+    3000 // Update every 3 seconds
+  );
 
   return httpServer;
 }

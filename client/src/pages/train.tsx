@@ -42,6 +42,11 @@ export default function TrainStudio() {
 
   const { data: trainingJobs, isLoading: jobsLoading } = useQuery<TrainingJob[]>({
     queryKey: ["/api/training-jobs"],
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      const hasRunning = data?.some(j => j.status === "running");
+      return hasRunning ? 3000 : false;
+    },
   });
 
   const stopTrainingMutation = useMutation({
